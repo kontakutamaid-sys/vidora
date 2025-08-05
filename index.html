@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vidora - AI Video Prompt & Runway Integrator</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-primary: #0A1A2F;
+      --bg-secondary: rgba(10, 26, 47, 0.6);
+      --accent-cyan: #00E0FF;
+      --accent-purple: #8A2BE2;
+      --text: #E0F7FF;
+      --glass: rgba(16, 32, 54, 0.4);
+      --glow-cyan: 0 0 10px rgba(0, 224, 255, 0.6);
+      --glow-purple: 0 0 15px rgba(138, 43, 226, 0.5);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text);
+      font-family: 'Exo 2', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.8rem;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+      letter-spacing: 1px;
+    }
+
+    p.subtitle {
+      font-size: 1.1rem;
+      opacity: 0.8;
+    }
+
+    .container {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 224, 255, 0.2);
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 900px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .auth, .main-app {
+      display: block;
+    }
+
+    .auth {
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(0, 224, 255, 0.3);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Exo 2', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: var(--glow-cyan);
+    }
+
+    button {
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+      color: var(--bg-primary);
+      border: none;
+      padding: 1rem 2rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 1rem;
+      font-family: 'Orbitron', sans-serif;
+      transition: transform 0.3s, box-shadow 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0, 224, 255, 0.4);
+    }
+
+    .logout {
+      background: transparent !important;
+      color: #8A2BE2 !important;
+      border: 1px solid #8A2BE2;
+      font-size: 0.9rem;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .slider-container span {
+      min-width: 40px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-cyan);
+    }
+
+    .loading {
+      display: none;
+      margin: 2rem auto;
+      text-align: center;
+    }
+
+    .loading-spinner {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .loading-spinner div {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      animation: pulse-orbit 1.2s infinite ease-in-out;
+    }
+
+    .loading-spinner div:nth-child(2) { animation-delay: -0.4s; }
+    .loading-spinner div:nth-child(3) { animation-delay: -0.8s; }
+
+    @keyframes pulse-orbit {
+      0%, 100% { transform: scale(0.8); opacity: 0.6; }
+      50% { transform: scale(1.4); opacity: 1; }
+    }
+
+    .result {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: rgba(0, 224, 255, 0.1);
+      border: 1px solid rgba(0, 224, 255, 0.3);
+      border-radius: 12px;
+    }
+
+    .result p {
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-copy, .btn-regen, .btn-runway {
+      padding: 0.6rem 1.2rem;
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-runway {
+      color: #8A2BE2;
+      border-color: #8A2BE2;
+    }
+
+    .btn-copy:hover, .btn-regen:hover, .btn-runway:hover {
+      background: rgba(0, 224, 255, 0.2);
+      box-shadow: var(--glow-cyan);
+    }
+
+    .btn-runway:hover {
+      background: rgba(138, 43, 226, 0.2);
+      box-shadow: var(--glow-purple);
+    }
+
+    .history {
+      margin-top: 3rem;
+    }
+
+    .history h3 {
+      margin-bottom: 1rem;
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .history-list {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid rgba(0, 224, 255, 0.2);
+      border-radius: 8px;
+      padding: 0.5rem;
+    }
+
+    .history-item {
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .history-item:hover {
+      background: rgba(0, 224, 255, 0.1);
+    }
+
+    footer {
+      margin-top: 4rem;
+      font-size: 0.9rem;
+      opacity: 0.6;
+      text-align: center;
+    }
+
+    .video-preview {
+      margin-top: 1rem;
+      border: 1px solid rgba(138, 43, 226, 0.4);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .video-preview video {
+      max-width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>VIDORA</h1>
+    <p class="subtitle">AI Prompt Generator + Runway ML Video Creator</p>
+  </header>
+
+  <div class="container">
+    <!-- Login Form -->
+    <div class="auth" id="auth-section">
+      <h2>Masuk ke Akun Anda</h2>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="anda@email.com" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••" />
+      </div>
+      <button id="login-btn">
+        <i data-lucide="log-in"></i> MASUK
+      </button>
+    </div>
+
+    <!-- Main App (hidden at start) -->
+    <div class="main-app" id="main-app" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Halo, <span id="user-email"></span>!</h2>
+        <button class="logout" id="logout-btn">Keluar</button>
+      </div>
+
+      <div class="form-group">
+        <label for="subject">Subjek Video</label>
+        <input type="text" id="subject" placeholder="Contoh: robot menari di kota futuristik" />
+      </div>
+
+      <div class="form-group">
+        <label for="style">Gaya Visual</label>
+        <select id="style">
+          <option value="Cinematic">Cinematic</option>
+          <option value="Realistis">Realistis</option>
+          <option value="Anime">Anime</option>
+          <option value="Cyberpunk">Cyberpunk</option>
+          <option value="Lo-fi">Lo-fi</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="mood">Suasana</label>
+        <select id="mood">
+          <option value="Dramatis">Dramatis</option>
+          <option value="Tenang">Tenang</option>
+          <option value="Epik">Epik</option>
+          <option value="Misterius">Misterius</option>
+          <option value="Lucu">Lucu</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Durasi (detik)</label>
+        <div class="slider-container">
+          <span>5s</span>
+          <input type="range" id="duration" min="5" max="10" value="5" />
+          <span id="duration-value">5s</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox">
+          <input type="checkbox" id="consistent" /> Karakter konsisten
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label for="extra">Detail Tambahan</label>
+        <textarea id="extra" rows="3" placeholder="Gerakan kamera, pencahayaan, musik..."></textarea>
+      </div>
+
+      <button id="generate">
+        <i data-lucide="zap"></i> GENERATE PROMPT
+      </button>
+
+      <!-- Loading -->
+      <div class="loading" id="loading">
+        <div class="loading-spinner">
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+        <p>Menghasilkan prompt...</p>
+      </div>
+
+      <!-- Result -->
+      <div class="result" id="result" style="display: none;">
+        <p id="prompt-text"></p>
+        <div class="result-actions">
+          <button class="btn-copy" id="copy-btn">📋 Salin</button>
+          <button class="btn-regen" id="regen-btn">🔄 Buat Lagi</button>
+          <button class="btn-runway" id="runway-btn">
+            <i data-lucide="video"></i> Buat Video (Runway)
+          </button>
+        </div>
+        <div class="video-preview" id="video-preview" style="display: none;">
+          <video controls></video>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history">
+        <h3>📝 Riwayat Prompt</h3>
+        <div class="history-list" id="history-list">
+          <!-- Diisi oleh JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Vidora • Terintegrasi dengan Runway ML API • Siap untuk Google Veo di masa depan
+  </footer>
+
+  <script>
+    // Initialize icons
+    lucide.createIcons();
+
+    // DOM Elements
+    const authSection = document.getElementById('auth-section');
+    const mainApp = document.getElementById('main-app');
+    const userEmailSpan = document.getElementById('user-email');
+    const loginBtn = document.getElementById('login-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const durationSlider = document.getElementById('duration');
+    const durationValue = document.getElementById('duration-value');
+    const generateBtn = document.getElementById('generate');
+    const loading = document.getElementById('loading');
+    const result = document.getElementById('result');
+    const promptText = document.getElementById('prompt-text');
+    const copyBtn = document.getElementById('copy-btn');
+    const regenBtn = document.getElementById('regen-btn');
+    const runwayBtn = document.getElementById('runway-btn');
+    const videoPreview = document.getElementById('video-preview');
+    const historyList = document.getElementById('history-list');
+
+    // Auth
+    let currentUser = null;
+
+    // Load session
+    window.onload = () => {
+      const savedUser = localStorage.getItem('vidora_user');
+      if (savedUser) {
+        currentUser = savedUser;
+        userEmailSpan.textContent = currentUser;
+        authSection.style.display = 'none';
+        mainApp.style.display = 'block';
+        loadHistory();
+      }
+    };
+
+    loginBtn.addEventListener('click', () => {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      if (email && password) {
+        localStorage.setItem('vidora_user', email);
+        currentUser = email;
+        userEmailSpan.textContent = email;
+        authSection.style.display = 'none';
+        mainApp.style.display = 'block';
+        loadHistory();
+      } else {
+        alert("Mohon isi email dan password");
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('vidora_user');
+      localStorage.removeItem('vidora_history');
+      currentUser = null;
+      authSection.style.display = 'block';
+      mainApp.style.display = 'none';
+    });
+
+    // Duration update
+    durationSlider.addEventListener('input', () => {
+      durationValue.textContent = durationSlider.value + 's';
+    });
+
+    // Generate Prompt
+    generateBtn.addEventListener('click', () => {
+      const subject = document.getElementById('subject').value || 'adegan futuristik';
+      const style = document.getElementById('style').value;
+      const mood = document.getElementById('mood').value;
+      const duration = durationSlider.value;
+      const consistent = document.getElementById('consistent').checked;
+      const extra = document.getElementById('extra').value;
+
+      loading.style.display = 'block';
+      result.style.display = 'none';
+      videoPreview.style.display = 'none';
+
+      setTimeout(() => {
+        loading.style.display = 'none';
+        result.style.display = 'block';
+
+        let prompt = `Generate a ${duration}-second ${style.toLowerCase()} video of ${subject}, ${mood.toLowerCase()} mood. `;
+        if (consistent) prompt += "Keep character and style consistent. ";
+        if (extra) prompt += extra;
+        prompt += "Cinematic, high detail, smooth motion.";
+
+        promptText.textContent = prompt;
+
+        // Save to history
+        const history = JSON.parse(localStorage.getItem('vidora_history') || '[]');
+        history.push({ prompt, timestamp: new Date().toLocaleString() });
+        localStorage.setItem('vidora_history', JSON.stringify(history.slice(-10))); // Simpan 10 terakhir
+        loadHistory();
+      }, 1500);
+    });
+
+    function loadHistory() {
+      const history = JSON.parse(localStorage.getItem('vidora_history') || '[]');
+      historyList.innerHTML = '';
+      history.slice().reverse().forEach((item, i) => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = `[${item.timestamp}] ${item.prompt.substring(0, 80)}...`;
+        div.onclick = () => {
+          promptText.textContent = item.prompt;
+        };
+        historyList.appendChild(div);
+      });
+    }
+
+    // Copy to clipboard
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(promptText.textContent).then(() => {
+        copyBtn.textContent = "✅ Tersalin!";
+        setTimeout(() => copyBtn.textContent = "📋 Salin", 2000);
+      });
+    });
+
+    // Regenerate
+    regenBtn.addEventListener('click', () => {
+      generateBtn.click();
+    });
+
+    // Runway ML Integration
+    runwayBtn.addEventListener('click', async () => {
+      const prompt = promptText.textContent;
+      const apiKey = prompt("Masukkan Runway API Key Anda (https://runwayml.com):", "");
+      if (!apiKey) return alert("API Key diperlukan");
+
+      runwayBtn.innerHTML = `<i data-lucide="loader"></i> Mengirim ke Runway...`;
+      lucide.createIcons();
+
+      try {
+        const response = await fetch("https://api.runwayml.com/v1/text-to-video", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            prompt: prompt,
+            duration: parseInt(durationSlider.value),
+            resolution: "1024x576"
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.video_url) {
+          const video = videoPreview.querySelector('video');
+          video.src = data.video_url;
+          video.load();
+          videoPreview.style.display = 'block';
+          runwayBtn.innerHTML = `<i data-lucide="check"></i> Video Siap!`;
+        } else {
+          alert("Gagal: " + (data.error || "Tidak ada respons"));
+          runwayBtn.innerHTML = `<i data-lucide="video"></i> Coba Lagi`;
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+        runwayBtn.innerHTML = `<i data-lucide="video"></i> Gagal`;
+      }
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
